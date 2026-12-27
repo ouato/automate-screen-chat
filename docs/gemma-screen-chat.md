@@ -8,7 +8,7 @@ Flow Automate de screen use local avec Gemma 4 E2B, Termux et `llama-server`.
 2. Un clic sur ce bouton capture immédiatement l’application sous-jacente, avant l’ouverture de toute fenêtre de chat.
 3. Le flow extrait aussi les textes et content descriptions de l’interface, en excluant les vues marquées `android:password="true"`, puis demande une question.
 4. La capture, le texte UI, la question et un historique limité à 8 000 caractères sont envoyés à `http://127.0.0.1:8080`.
-5. Si Automate est au premier plan et que l’écran est interactif, la réponse s’ouvre dans un dialogue. Sinon, une notification est publiée ; un tap ouvre la réponse complète et un dismiss réaffiche le bouton flottant.
+5. La réponse s’ouvre toujours dans un dialogue, quelle que soit l’application au premier plan. Les notifications restent utilisées pour la progression et les erreurs.
 6. Le menu final permet de refaire une capture, copier la réponse, effacer l’historique ou quitter.
 
 L’historique est conservé en mémoire dans la fibre en cours et repart de zéro si le flow est arrêté puis redémarré.
@@ -71,4 +71,4 @@ Le flow est généré au format 115, correspondant à Automate 1.54. Si ta versi
 
 ## Validation effectuée
 
-Le YAML a été validé puis compilé avec `automate-flo-yaml` : 38 blocs, zéro erreur et zéro avertissement. Une décompilation suivie d’une recompilation produit un fichier binaire identique. Le fonctionnement reste à tester sur ton Pixel avec ta version d’Automate et ton installation de `llama-server`.
+Le YAML a été validé puis compilé avec `automate-flo-yaml` : 35 blocs, zéro erreur et zéro avertissement. Une décompilation suivie d’une recompilation produit un fichier binaire identique. Le fonctionnement reste à tester sur ton Pixel avec ta version d’Automate et ton installation de `llama-server`.
