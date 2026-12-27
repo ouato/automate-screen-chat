@@ -1,10 +1,12 @@
 # automate-screen-chat
 
-Flows Automate de screen use local avec Gemma 4 E2B, Termux et `llama-server`.
+Flows Automate de screen use avec un modèle local via Termux/`llama-server`, l’API Mistral ou un endpoint Chat Completions personnalisé.
+
+Les noms de fichiers historiques `gemma-screen-*` sont conservés pour ne pas casser les liens existants.
 
 ## Flows disponibles
 
-### Gemma Screen Chat — lecture seule
+### Screen Chat — lecture seule
 
 - [Flow importable](flows/gemma-screen-chat.flo)
 - [Source YAML](flows/gemma-screen-chat.yaml)
@@ -12,7 +14,7 @@ Flows Automate de screen use local avec Gemma 4 E2B, Termux et `llama-server`.
 
 Capture l’écran, pose une question et affiche **toujours la réponse dans un dialogue**, quelle que soit l’application au premier plan. Ne clique sur aucun élément et ne modifie aucun réglage.
 
-### Gemma Screen Agent — contrôle itératif
+### Screen Agent — contrôle itératif
 
 - [Flow importable](flows/gemma-screen-agent.flo)
 - [Source YAML](flows/gemma-screen-agent.yaml)
@@ -20,13 +22,31 @@ Capture l’écran, pose une question et affiche **toujours la réponse dans un 
 
 Boucle capture → action JSON validée → `Interact`/`Delay` → nouvelle observation jusqu’à `done`, `failed`, une annulation ou la limite de 12 étapes. Notifications à chaque transition, dialogue pour les précisions et confirmations pour les saisies, appuis longs et cibles sensibles.
 
-## Démarrage rapide
+## Configuration des modèles
 
-1. Autorise Termux avec `termux-setup-storage`.
-2. Relance `llama-server` avec `--media-path "$HOME/storage/dcim/AutomateGemma"` et `--ctx-size 4096` pour le chat, ou `8192` pour l’agent.
-3. Importe le `.flo` souhaité dans Automate.
-4. Dans son bloc `init_api_key`, remplace `REMPLACER_PAR_TA_CLE_API` par ta clé locale.
-5. Accorde à Automate les privilèges d’affichage superposé, d’accessibilité, de notification, de capture et d’écriture dans `DCIM/AutomateGemma`.
-6. Démarre le flow depuis un écran non sensible et clique sur le bouton flottant.
+Au démarrage, chaque flow propose **Local**, **Mistral**, **Personnalisé**, **Configurer une source** et **Réinitialiser**.
 
-**Ne partage pas un flow après y avoir inscrit ta clé API : elle y serait stockée en clair.** Pour l’agent, commence par une action sans conséquence et surveille la boucle : le filtrage des cibles sensibles ne remplace pas la supervision.
+| Source | URL par défaut | Modèle par défaut | Image envoyée |
+|---|---|---|---|
+| Local | `http://127.0.0.1:8080/v1/chat/completions` | Vide : modèle chargé par `llama-server` | `file://screen.png` |
+| Mistral | `https://api.mistral.ai/v1/chat/completions` | `ministral-3b-latest` | PNG encodé en Base64 |
+| Personnalisé | À renseigner | À renseigner | PNG encodé en Base64 |
+
+Dans **Configurer une source**, l’URL et le modèle sont modifiables. La clé API est saisie en mode mot de passe ; laisser le champ vide conserve la clé existante. **Réinitialiser** efface toute la configuration du flow, clés comprises.
+
+La configuration utilise une variable atomique Automate : elle survit aux arrêts et relances, mais **elle est effacée si le flow est modifié ou réimporté**. Chaque flow possède sa propre configuration.
+
+> **Sécurité :** la clé n’est pas écrite en dur dans le `.flo` publié, mais elle est conservée dans les données persistantes du flow Automate. Ce stockage de variables atomiques présente un risque de sécurité et ne doit pas être considéré comme un coffre-fort. Utilise une clé dédiée et restreinte, verrouille ton téléphone et réinitialise le flow lorsque la clé n’est plus nécessaire.
+
+## Démarrage rapide avec Mistral
+
+1. Importe le `.flo` souhaité dans Automate et accorde les privilèges demandés, notamment l’affichage superposé, l’accessibilité, les notifications, la capture et le stockage.
+2. Démarre le flow, choisis **Configurer une source → Mistral**, vérifie l’URL et le modèle, puis saisis ta clé API Mistral.
+3. Choisis **Mistral** dans le sélecteur de source.
+4. Ouvre un écran non sensible et clique sur le bouton flottant.
+
+**En mode Mistral ou Personnalisé, la capture, le texte UI et les demandes sont envoyés au service distant.** Pour l’agent, cela inclut aussi l’objectif et l’historique des actions à chaque étape. L’API Mistral est facturée selon ton compte.
+
+Pour le mode local, suis les guides du chat ou de l’agent : Termux doit autoriser le stockage et `llama-server` doit utiliser `--media-path "$HOME/storage/dcim/AutomateGemma"` sur `127.0.0.1`.
+
+Pour l’agent, commence par une action sans conséquence et surveille la boucle : le filtrage des cibles sensibles ne remplace pas la supervision.

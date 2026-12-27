@@ -1,13 +1,13 @@
-# Gemma Screen Agent pour Automate
+# Screen Agent pour Automate
 
-Flow Automate de contrôle itératif du téléphone avec Gemma 4 E2B, Termux et `llama-server`.
+Flow Automate de contrôle itératif du téléphone avec `llama-server`, l’API Mistral ou un endpoint Chat Completions personnalisé. Le fichier reste nommé `gemma-screen-agent` pour conserver la compatibilité avec les liens existants.
 
 ## Principe
 
 ```text
 Capture + texte UI + éléments numérotés
                 ↓
-       Gemma renvoie un action JSON
+       Le modèle renvoie un action JSON
                 ↓
  Automate valide l’état, l’action et la cible
                 ↓
@@ -42,7 +42,7 @@ Les cibles contenant notamment des termes comme `send`, `envoyer`, `buy`, `achet
 
 ## Format échangé avec le modèle
 
-La requête utilise `response_format` avec un schéma JSON. Exemple de réponse :
+Exemple de réponse :
 
 ```json
 {
@@ -57,22 +57,41 @@ La requête utilise `response_format` avec un schéma JSON. Exemple de réponse 
 
 États possibles : `continue`, `done`, `failed`, `need_input`. Pour les trois derniers, `action` doit valoir `none` et `target` doit valoir `0`.
 
+- **Local :** le schéma `response_format` historique est conservé, avec `chat_template_kwargs.enable_thinking = false`.
+- **Mistral / Personnalisé :** le flow utilise `response_format.type = json_schema`, `strict = true` et `additionalProperties = false`, sans options propres à llama.cpp. Le endpoint personnalisé doit donc accepter ce format pour l’agent.
+
+Voir la documentation Mistral sur les [sorties structurées personnalisées](https://docs.mistral.ai/inference/conversations/structured-output/custom).
+
+## Sources et configuration
+
+| Source | Réglages par défaut | Image |
+|---|---|---|
+| **Local** | `http://127.0.0.1:8080/v1/chat/completions`, modèle vide, timeout 240 s | `file://screen.png` |
+| **Mistral** | `https://api.mistral.ai/v1/chat/completions`, `ministral-3b-latest`, timeout 120 s | PNG en Base64 |
+| **Personnalisé** | URL et modèle à saisir, timeout 120 s | PNG en Base64 |
+
+Au démarrage, choisis la source ou **Configurer une source** pour modifier URL, modèle et clé API. La clé est saisie en mode mot de passe ; un champ vide conserve la clé existante. **Réinitialiser** efface toute la configuration du flow.
+
+La configuration est conservée dans une variable atomique Automate, propre à ce flow. Elle survit aux relances mais est effacée si le flow est modifié ou réimporté. Ce stockage persistant n’est pas un coffre-fort chiffré : utilise une clé dédiée, verrouille l’appareil et réinitialise le flow lorsque la clé n’est plus nécessaire. Le `.flo` publié ne contient aucune clé personnelle.
+
+`ministral-3b-latest` est le défaut rapide et accepte texte, image et sorties structurées. Si la qualité de contrôle est insuffisante, essaie un modèle vision plus capable dans la configuration. Voir les [modèles Mistral](https://docs.mistral.ai/models) et la [documentation Vision](https://docs.mistral.ai/inference/conversations/vision).
+
 ## Notifications et dialogues
 
 La notification de la fibre est mise à jour sans relancer de son à chaque transition :
 
 1. capture de l’écran ;
-2. analyse par Gemma ;
+2. analyse par la source active ;
 3. prochaine action et justification ;
 4. demande de précision éventuelle ;
 5. résultat final.
 
-Les dialogues sont affichés avec `startActivity: true` : l’autorisation **Affichage par-dessus les autres applications** est donc indispensable. Le dialogue de résultat final apparaît quelle que soit l’application au premier plan.
+Les dialogues utilisent `startActivity: true` : l’autorisation **Affichage par-dessus les autres applications** est indispensable. Le dialogue de résultat final apparaît quelle que soit l’application au premier plan.
 
-## Installation
+## Installation avec llama-server
 
 1. Dans Termux, autorise le stockage avec `termux-setup-storage`.
-2. Arrête le serveur avec Ctrl+C, puis relance-le avec un contexte de **8192** et le dossier de capture :
+2. Lance le serveur avec un contexte de **8192** et le dossier de capture :
 
 ```bash
 llama-server \
@@ -86,31 +105,43 @@ llama-server \
 ```
 
 3. Importe `gemma-screen-agent.flo` dans Automate.
-4. Dans le bloc `init_api_key`, remplace `REMPLACER_PAR_TA_CLE_API` par ta clé locale.
-5. Accorde à Automate les privilèges d’affichage superposé, d’accessibilité, de notification, de capture et d’écriture dans `DCIM/AutomateGemma`.
+4. Configure **Local** avec la clé de `~/.llama-api-key` si nécessaire.
+5. Accorde l’affichage superposé, l’accessibilité, les notifications, la capture et l’écriture dans `DCIM/AutomateGemma`.
 6. Démarre le flow, ouvre un écran non sensible et clique sur le bouton flottant. La capture a lieu avant la demande d’objectif.
 
-**Ne partage pas le flow après y avoir inscrit ta clé API : elle y serait stockée en clair.**
+## Test avec l’API Mistral
+
+1. Choisis **Configurer une source → Mistral**, vérifie l’URL et le modèle, puis saisis ta clé API.
+2. Sélectionne **Mistral** et lance l’agent sur une action simple sans conséquence.
+3. Surveille chaque notification et confirme uniquement les actions compris et sûres.
+
+À chaque étape, la capture PNG est convertie en data URI Base64. Le Body JSON et les grandes variables temporaires sont vidés après la requête. Mistral accepte les PNG jusqu’à **20 Mo par image**.
+
+**La capture, le texte UI, les éléments numérotés, l’objectif et l’historique sont envoyés à Mistral à chaque étape.** Cela peut exposer des données privées et générer des coûts API. N’utilise pas l’agent distant sur des écrans sensibles.
 
 ## Limites et confidentialité
 
-- `init_max_steps` limite la boucle à 12 étapes ; modifie ce bloc si nécessaire.
-- Le texte UI est limité à 1 500 caractères, les éléments à 8 000 caractères et l’historique à 4 000 caractères pour tenir dans le contexte.
+- `init_max_steps` limite la boucle à 12 étapes.
+- Le texte UI est limité à 1 500 caractères, les éléments à 8 000 caractères et l’historique à 4 000 caractères.
 - La capture est enregistrée dans `/storage/emulated/0/DCIM/AutomateGemma/screen.png`, puis écrasée à l’étape suivante. Elle reste présente entre deux exécutions.
 - Le texte UI exclut les vues marquées comme mot de passe, mais la capture peut contenir des informations sensibles.
 - Le contenu de l’écran est présenté comme non fiable pour limiter les injections de prompt.
-- Pour interrompre l’agent, arrête le flow depuis Automate. Ne laisse pas une boucle de contrôle sans surveillance sur un écran sensible.
-- Le serveur reste sur `127.0.0.1` ; ne l’expose pas publiquement.
+- Pour interrompre l’agent, arrête le flow depuis Automate. Ne laisse pas une boucle de contrôle sans surveillance.
+- Le serveur Local reste sur `127.0.0.1` ; ne l’expose pas publiquement.
 
 ## Dépannage
 
-- **Échec de décodage JSON** : vérifie que le serveur est récent et accepte `response_format` avec `json_schema`.
-- **Indice cible invalide** : le modèle a choisi un élément absent de la liste ; relance et demande une action plus simple.
+- **HTTP 401** : clé API absente ou invalide pour la source active.
+- **HTTP 400** : modèle non compatible vision ou `json_schema` strict refusé par le provider.
+- **HTTP 429** : quota ou limite de débit API atteint.
+- **Timeout** : 120 s pour Mistral/Personnalisé et 240 s pour Local ; vérifie le réseau et les logs du provider.
+- **Échec de décodage JSON** : vérifie la réponse brute et la compatibilité du provider avec le schéma demandé.
+- **Indice cible invalide** : le modèle a choisi un élément absent ; relance avec une action plus simple ou un modèle plus capable.
 - **`Interact` renvoie NO** : l’élément a disparu ou n’est pas actionable ; le modèle reçoit l’échec et peut proposer une autre action.
-- **Contexte insuffisant** : conserve `--ctx-size 8192`, réduis `init_max_steps` ou diminue les limites de texte dans le YAML.
+- **Erreur `file://screen.png` en Local** : vérifie `termux-setup-storage` et `--media-path`.
+- **Configuration effacée** : comportement attendu après modification ou réimportation du flow.
 - **Dialogue invisible** : vérifie le privilège d’affichage superposé d’Automate.
-- **Erreur `file://screen.png`** : vérifie `termux-setup-storage` et `--media-path`.
 
 ## Validation effectuée
 
-Le YAML a été validé puis compilé avec `automate-flo-yaml` : **93 blocs, zéro erreur et zéro avertissement**. Ce contrôle est statique ; les interactions réelles restent à tester prudemment sur ton Pixel, en commençant par une cible sans conséquence.
+Le YAML a été validé puis compilé avec `automate-flo-yaml` : **136 blocs, zéro erreur et zéro avertissement**. Une décompilation suivie d’une recompilation produit un fichier binaire identique. Ce contrôle est statique ; les interactions réelles et les providers restent à tester prudemment sur ton Pixel, en commençant par une cible sans conséquence.

@@ -1,29 +1,58 @@
-# Gemma Screen Chat pour Automate
+# Screen Chat pour Automate
 
-Flow Automate de screen use local avec Gemma 4 E2B, Termux et `llama-server`.
+Flow Automate de questions sur capture d’écran, utilisable avec `llama-server`, l’API Mistral ou un endpoint Chat Completions personnalisé. Le fichier reste nommé `gemma-screen-chat` pour conserver la compatibilité avec les liens existants.
 
 ## Comportement
 
-1. Au démarrage, le flow affiche une courte consigne puis un bouton flottant.
-2. Un clic sur ce bouton capture immédiatement l’application sous-jacente, avant l’ouverture de toute fenêtre de chat.
-3. Le flow extrait aussi les textes et content descriptions de l’interface, en excluant les vues marquées `android:password="true"`, puis demande une question.
-4. La capture, le texte UI, la question et un historique limité à 8 000 caractères sont envoyés à `http://127.0.0.1:8080`.
-5. La réponse s’ouvre toujours dans un dialogue, quelle que soit l’application au premier plan. Les notifications restent utilisées pour la progression et les erreurs.
-6. Le menu final permet de refaire une capture, copier la réponse, effacer l’historique ou quitter.
+1. Au démarrage, le flow charge sa configuration persistante et demande la source de modèle.
+2. Un court avertissement rappelle où la capture sera envoyée, puis un bouton flottant apparaît.
+3. Un clic sur ce bouton capture immédiatement l’application sous-jacente, avant l’ouverture de toute fenêtre de chat.
+4. Le flow extrait les textes et content descriptions en excluant les vues marquées `android:password="true"`, puis demande une question.
+5. La capture, le texte UI, la question et un historique limité à 8 000 caractères sont envoyés à la source active.
+6. La réponse s’ouvre toujours dans un dialogue, quelle que soit l’application au premier plan. Les notifications servent à la progression et aux erreurs.
+7. Le menu final permet de refaire une capture, copier la réponse, effacer l’historique ou quitter.
 
-L’historique est conservé en mémoire dans la fibre en cours et repart de zéro si le flow est arrêté puis redémarré.
+L’historique de conversation reste en mémoire dans la fibre en cours et repart de zéro si le flow est arrêté puis redémarré. Cette version est volontairement **en lecture seule**.
 
-Cette version est volontairement **en lecture seule** : elle ne clique sur aucun élément et ne modifie aucun réglage.
+## Sources de modèle
 
-## 1. Autoriser Termux à lire les captures
+| Source | Réglages par défaut | Format de capture |
+|---|---|---|
+| **Local** | `http://127.0.0.1:8080/v1/chat/completions`, modèle vide, timeout 240 s | `file://screen.png`, lu par `llama-server` |
+| **Mistral** | `https://api.mistral.ai/v1/chat/completions`, `ministral-3b-latest`, timeout 120 s | Data URI `data:image/png;base64,…` |
+| **Personnalisé** | URL et modèle à saisir, timeout 120 s | Data URI Base64 |
 
-Arrête le serveur avec Ctrl+C, puis dans Termux :
+Le modèle Local peut rester vide pour utiliser celui chargé par `llama-server`. Mistral exige une clé API ; les clés Local et Personnalisé sont facultatives et n’ajoutent l’en-tête `Authorization: Bearer …` que si elles sont renseignées.
+
+Le modèle Mistral par défaut accepte les images et les sorties structurées. Tu peux le remplacer par un autre modèle **compatible vision** dans la configuration. Voir la [documentation Vision de Mistral](https://docs.mistral.ai/inference/conversations/vision) et la [liste des modèles](https://docs.mistral.ai/models).
+
+## Configuration et persistance
+
+Au démarrage :
+
+- choisis directement **Local**, **Mistral** ou **Personnalisé** ;
+- choisis **Configurer une source** pour modifier l’URL, le modèle et la clé API ;
+- laisse la clé vide lors d’une édition pour conserver la clé existante ;
+- choisis **Réinitialiser** pour effacer les URL, modèles et clés enregistrés.
+
+La saisie de la clé utilise le clavier en mode mot de passe et n’est jamais réaffichée. La configuration est stockée dans une **variable atomique Automate**, séparément pour chaque flow :
+
+- elle survit aux arrêts et relances ;
+- elle est effacée lorsque le flow est modifié ou réimporté ;
+- elle n’est pas partagée entre Screen Chat et Screen Agent ;
+- elle ne doit pas être considérée comme un stockage de secret chiffré. Utilise une clé dédiée, verrouille l’appareil et réinitialise le flow après usage si nécessaire.
+
+Le `.flo` publié contient uniquement les valeurs par défaut vides, aucune clé personnelle.
+
+## Installation avec llama-server
+
+Dans Termux :
 
 ```bash
 termux-setup-storage
 ```
 
-Accepte l’autorisation de stockage, puis relance le serveur en ajoutant `--media-path` :
+Puis lance le serveur sur la boucle locale avec le dossier de capture :
 
 ```bash
 llama-server \
@@ -36,39 +65,39 @@ llama-server \
   --media-path "$HOME/storage/dcim/AutomateGemma"
 ```
 
-Le flow envoie l’image sous la forme `file://screen.png`, relative à ce dossier.
+Dans Automate, importe `gemma-screen-chat.flo`, puis configure **Local** avec la clé contenue dans `~/.llama-api-key` si le serveur en exige une. Accorde l’affichage superposé, l’accessibilité, les notifications, la capture et l’écriture dans `DCIM/AutomateGemma`.
 
-## 2. Importer et configurer le flow
+Le flow est généré au format 115, correspondant à Automate 1.54. Une adaptation peut être nécessaire avec une autre version.
 
-1. Importe `gemma-screen-chat.flo` dans Automate.
-2. Ouvre le bloc `init_api_key` et remplace `REMPLACER_PAR_TA_CLE_API` par la clé contenue dans `~/.llama-api-key`.
-3. Dans les privilèges Automate, autorise :
-   - l’affichage par-dessus les autres applications, pour le bouton flottant et les dialogues ;
-   - l’accessibilité, pour `Inspect layout` ;
-   - les notifications ;
-   - l’écriture dans le dossier partagé `DCIM/AutomateGemma`.
-4. Démarre le flow, ouvre une application non sensible, puis clique sur le bouton flottant.
+## Test avec l’API Mistral
 
-Le flow est généré au format 115, correspondant à Automate 1.54. Si ta version d’Automate est différente, une adaptation peut être nécessaire.
+1. Importe le flow et démarre-le.
+2. Choisis **Configurer une source → Mistral**.
+3. Conserve `https://api.mistral.ai/v1/chat/completions` et `ministral-3b-latest`, ou saisis un autre modèle compatible vision.
+4. Saisis ta clé API puis choisis **Mistral** dans le sélecteur principal.
+5. Lance une capture sur un écran non sensible.
 
-**Après avoir inscrit ta clé dans le flow, ne partage plus son export : elle y serait stockée en clair.**
+La capture PNG est lue en `ISO-8859-1`, convertie en hexadécimal puis en Base64 sans retours à la ligne. Les variables contenant le binaire, le Body JSON et la data URI sont vidées après usage. Mistral accepte les PNG jusqu’à **20 Mo par image** ; voir ses [limits connues](https://docs.mistral.ai/resources/known-limitations#vision).
 
 ## Confidentialité et limites
 
-- La capture est enregistrée dans `/storage/emulated/0/DCIM/AutomateGemma/screen.png`, un stockage partagé accessible à Termux. Elle est écrasée à la capture suivante, mais reste présente entre deux utilisations.
-- Le texte UI exclut les vues marquées comme mot de passe, mais **la capture peut malgré tout contenir des informations sensibles**. Ne lance pas le flow sur un écran de connexion, une conversation privée ou un écran bancaire.
-- Android peut demander une confirmation système avant une capture ; le flow ne cherche pas à la contourner.
+- La capture est enregistrée dans `/storage/emulated/0/DCIM/AutomateGemma/screen.png`, un stockage partagé. Elle est écrasée à la capture suivante mais reste présente entre deux utilisations.
+- **Local :** la capture est lue par ton serveur sur `127.0.0.1`. N’utilise pas `0.0.0.0` et n’expose pas ce serveur publiquement.
+- **Mistral / Personnalisé :** la capture et le texte UI quittent le téléphone et sont envoyés au provider configuré. Ne les utilise pas sur un écran de connexion, une conversation privée ou un écran bancaire.
+- L’exclusion des champs de mot de passe ne concerne que le texte UI : la capture peut malgré tout contenir des informations sensibles.
 - Le contenu de l’écran est présenté au modèle comme une donnée non fiable afin de limiter les injections de prompt.
-- L’URL reste en `127.0.0.1` : ne remplace pas cette adresse par `0.0.0.0` et n’expose pas le serveur publiquement.
+- Android peut demander une confirmation système avant une capture ; le flow ne cherche pas à la contourner.
 
 ## Dépannage
 
-- **HTTP 401** : vérifie le bloc `init_api_key` et le fichier `~/.llama-api-key`.
-- **Erreur de lecture de `file://screen.png`** : vérifie l’autorisation de stockage Termux et l’option `--media-path`.
-- **Écriture impossible dans DCIM** : vérifie le privilège de stockage d’Automate et le chemin du bloc `make_capture_dir` / `take_screenshot`.
-- **Texte UI vide** : certaines applications ou surfaces custom ne l’exposent pas ; la capture image reste envoyée.
-- **Réponse vide** : vérifie les logs de `llama-server` et essaie d’augmenter `--ctx-size` à 8192.
+- **HTTP 401** : vérifie la clé et l’URL de la source active.
+- **HTTP 400 avec Mistral** : vérifie que le modèle accepte les images et que l’URL est bien `/v1/chat/completions`.
+- **HTTP 429** : quota ou limite de débit du compte API atteint.
+- **Timeout** : 120 s pour Mistral/Personnalisé et 240 s pour Local ; vérifie le réseau, le serveur et les logs du provider.
+- **Erreur `file://screen.png` en Local** : vérifie `termux-setup-storage` et `--media-path`.
+- **Configuration revenue aux valeurs par défaut** : c’est le comportement attendu après modification ou réimportation du flow, qui efface les variables atomiques.
+- **Texte UI vide** : certaines applications n’exposent pas leurs textes ; la capture image reste envoyée.
 
 ## Validation effectuée
 
-Le YAML a été validé puis compilé avec `automate-flo-yaml` : 35 blocs, zéro erreur et zéro avertissement. Une décompilation suivie d’une recompilation produit un fichier binaire identique. Le fonctionnement reste à tester sur ton Pixel avec ta version d’Automate et ton installation de `llama-server`.
+Le YAML a été validé puis compilé avec `automate-flo-yaml` : **75 blocs, zéro erreur et zéro avertissement**. Une décompilation suivie d’une recompilation produit un fichier binaire identique. Ce contrôle est statique ; le fonctionnement reste à tester sur ton Pixel avec ta version d’Automate et tes providers.
