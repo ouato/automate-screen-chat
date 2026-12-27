@@ -128,18 +128,7 @@ blocks:
   block: VariableAssign
   variable: history
   value: '=substr(history, (#history > 8000 ? #history - 8000 : 0), 8000)'
-  onComplete: check_automate_foreground
-- id: check_automate_foreground
-  block: AppForeground
-  continuity: 0
-  packageName: com.llamalab.automate
-  onPositive: check_device_interactive
-  onNegative: response_notification
-- id: check_device_interactive
-  block: DeviceInteractive
-  continuity: 0
-  onPositive: response_dialog
-  onNegative: response_notification
+  onComplete: response_dialog
 - id: response_dialog
   block: DialogMessage
   startActivity: true
@@ -147,15 +136,6 @@ blocks:
   message: '=answer'
   dismiss: OK
   onComplete: after_response
-- id: response_notification
-  block: NotificationShow
-  continuity: 1
-  title: Gemma — réponse prête
-  message: '=answer'
-  category: msg
-  visibility: -1
-  onPositive: response_dialog
-  onNegative: floating_button
 - id: after_response
   block: DialogChoice
   startActivity: true
