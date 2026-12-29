@@ -1,0 +1,228 @@
+flow:
+  format: 115
+blocks:
+- id: start
+  block: FlowBeginning
+  onComplete: failure_catch
+- id: failure_catch
+  block: FailureCatch
+  retryLimit: 0
+  varFailureMessage: failureMessage
+  onComplete: target_dialog
+  onFailure: automation_error
+- id: target_dialog
+  block: DialogChoice
+  startActivity: true
+  timeout: 180
+  title: Quel flow récupérer ?
+  choiceTitles: '=["Screen Agent","Screen Chat"]'
+  varSelectedIndices: targetSelected
+  onPositive: assign_target_index
+  onNegative: quit
+- id: assign_target_index
+  block: VariableAssign
+  variable: targetIndex
+  value: '=targetSelected[0]'
+  onComplete: assign_target_name
+- id: assign_target_name
+  block: VariableAssign
+  variable: targetName
+  value: '=(targetIndex = 0 ? "Agent" : "Chat")'
+  onComplete: assign_file_name
+- id: assign_file_name
+  block: VariableAssign
+  variable: fileName
+  value: '=(targetIndex = 0 ? "gemma-screen-agent.flo" : "gemma-screen-chat.flo")'
+  onComplete: fetch_commit
+- id: fetch_commit
+  block: HttpRequest
+  url: https://api.github.com/repos/ouato/automate-screen-chat/commits/main
+  method: GET
+  timeout: 30
+  headers: '={"Accept":"application/vnd.github+json","User-Agent":"Automate-Screen-Flow-Updater","X-GitHub-Api-Version":"2022-11-28"}'
+  saveResponse: 1
+  varResponseCode: commitHttpCode
+  varResponseBody: commitBody
+  onComplete: check_commit_status
+- id: check_commit_status
+  block: ExpressionDecision
+  expression: '=commitHttpCode = 200'
+  onPositive: parse_commit
+  onNegative: commit_http_error
+- id: parse_commit
+  block: VariableAssign
+  variable: commitMetadata
+  value: '=jsonDecode(commitBody)'
+  onComplete: assign_commit_sha
+- id: assign_commit_sha
+  block: VariableAssign
+  variable: commitSha
+  value: '=commitMetadata["sha"]'
+  onComplete: validate_commit_sha
+- id: validate_commit_sha
+  block: ExpressionDecision
+  expression: '=type(commitSha) = "text" && #matches(commitSha, "^[0-9a-f]{40}$") > 0'
+  onPositive: build_metadata_url
+  onNegative: metadata_error
+- id: build_metadata_url
+  block: VariableAssign
+  variable: metadataUrl
+  value: '="https://api.github.com/repos/ouato/automate-screen-chat/contents/flows/" ++ fileName ++ "?ref=" ++ commitSha'
+  onComplete: fetch_metadata
+- id: fetch_metadata
+  block: HttpRequest
+  url: '=metadataUrl'
+  method: GET
+  timeout: 30
+  headers: '={"Accept":"application/vnd.github+json","User-Agent":"Automate-Screen-Flow-Updater","X-GitHub-Api-Version":"2022-11-28"}'
+  saveResponse: 1
+  varResponseCode: metadataHttpCode
+  varResponseBody: metadataBody
+  onComplete: check_metadata_status
+- id: check_metadata_status
+  block: ExpressionDecision
+  expression: '=metadataHttpCode = 200'
+  onPositive: parse_metadata
+  onNegative: metadata_http_error
+- id: parse_metadata
+  block: VariableAssign
+  variable: metadata
+  value: '=jsonDecode(metadataBody)'
+  onComplete: validate_metadata
+- id: validate_metadata
+  block: ExpressionDecision
+  expression: '=metadata["name"] = fileName && metadata["path"] = "flows/" ++ fileName && metadata["type"] = "file" && type(metadata["size"]) = "number" && metadata["size"] > 0 && metadata["size"] <= 1000000 && type(metadata["sha"]) = "text" && #matches(metadata["sha"], "^[0-9a-f]{40}$") > 0 && metadata["download_url"] = "https://raw.githubusercontent.com/ouato/automate-screen-chat/" ++ commitSha ++ "/flows/" ++ fileName'
+  onPositive: assign_blob_sha
+  onNegative: metadata_error
+- id: assign_blob_sha
+  block: VariableAssign
+  variable: blobSha
+  value: '=metadata["sha"]'
+  onComplete: assign_download_url
+- id: assign_download_url
+  block: VariableAssign
+  variable: downloadUrl
+  value: '=metadata["download_url"]'
+  onComplete: assign_target_path
+- id: assign_target_path
+  block: VariableAssign
+  variable: targetPath
+  value: '="/storage/emulated/0/Download/automate-screen-chat/" ++ substr(fileName, 0, #fileName - 4) ++ "-" ++ commitSha ++ ".flo"'
+  onComplete: confirm_update
+- id: confirm_update
+  block: DialogConfirm
+  startActivity: true
+  title: '="Récupérer Screen " ++ targetName'
+  message: '="Flow : " ++ fileName ++ "\nCommit : " ++ substr(commitSha, 0, 7) ++ "\nFichier Git : " ++ substr(blobSha, 0, 7) ++ "\nTaille : " ++ metadata["size"] ++ " octets\n\nHTTPS uniquement. L’import ajoutera un NOUVEAU flow ; sa configuration devra être refaite. L’ancien flow ne sera pas supprimé.\n\nContinuer ?"'
+  positive: Télécharger
+  negative: Annuler
+  onPositive: make_download_dir
+  onNegative: quit
+- id: make_download_dir
+  block: FileMakeDirectory
+  path: /storage/emulated/0/Download/automate-screen-chat
+  onComplete: download_flow
+- id: download_flow
+  block: HttpRequest
+  url: '=downloadUrl'
+  method: GET
+  timeout: 60
+  headers: '={"User-Agent":"Automate-Screen-Flow-Updater"}'
+  saveResponse: 2
+  responsePath: '=targetPath'
+  varResponseCode: downloadHttpCode
+  varResponseBody: downloadedPath
+  onComplete: check_download_status
+- id: check_download_status
+  block: ExpressionDecision
+  expression: '=downloadHttpCode = 200'
+  onPositive: check_downloaded_file
+  onNegative: download_http_error
+- id: check_downloaded_file
+  block: FileExists
+  continuity: 0
+  path: '=downloadedPath'
+  varType: downloadedType
+  varSize: downloadedSize
+  varLastModified: downloadedModified
+  onPositive: verify_download_size
+  onNegative: download_error
+- id: verify_download_size
+  block: ExpressionDecision
+  expression: '=downloadedSize = metadata["size"]'
+  onPositive: prepare_import_uri
+  onNegative: download_size_error
+- id: prepare_import_uri
+  block: VariableAssign
+  variable: importUri
+  value: '=fileUri(downloadedPath, "a")'
+  onComplete: open_import
+- id: open_import
+  block: ActivityStart
+  packageName: com.llamalab.automate
+  action: android.intent.action.VIEW
+  uri: '=importUri'
+  mimeType: application/vnd.com.llamalab.automate.flow
+  flags: 0x1
+  onComplete: import_toast
+- id: import_toast
+  block: ToastShow
+  continuity: 0
+  duration: 3.5
+  message: Import Automate ouvert. Confirme l’import, puis reconfigure le nouveau flow.
+  onComplete: quit
+- id: commit_http_error
+  block: VariableAssign
+  variable: finalMessage
+  value: '="GitHub commit — HTTP " ++ commitHttpCode ++ "\n" ++ substr(commitBody, 0, 500)'
+  onComplete: error_notify
+- id: metadata_http_error
+  block: VariableAssign
+  variable: finalMessage
+  value: '="GitHub métadonnées — HTTP " ++ metadataHttpCode ++ "\n" ++ substr(metadataBody, 0, 500)'
+  onComplete: error_notify
+- id: download_http_error
+  block: VariableAssign
+  variable: finalMessage
+  value: '="Téléchargement — HTTP " ++ downloadHttpCode'
+  onComplete: error_notify
+- id: metadata_error
+  block: VariableAssign
+  variable: finalMessage
+  value: Réponse GitHub invalide ou inattendue.
+  onComplete: error_notify
+- id: download_error
+  block: VariableAssign
+  variable: finalMessage
+  value: '="Fichier téléchargé introuvable : " ++ downloadedPath'
+  onComplete: error_notify
+- id: download_size_error
+  block: VariableAssign
+  variable: finalMessage
+  value: '="Taille incorrecte — attendue : " ++ metadata["size"] ++ " ; reçue : " ++ downloadedSize'
+  onComplete: error_notify
+- id: automation_error
+  block: VariableAssign
+  variable: finalMessage
+  value: '="Échec Automate : " ++ failureMessage'
+  onComplete: error_notify
+- id: error_notify
+  block: NotificationShow
+  continuity: 0
+  title: Récupération impossible
+  message: '=finalMessage'
+  category: err
+  visibility: -1
+  ongoing: 0
+  varKey: updaterKey
+  onPositive: error_dialog
+  onNegative: error_dialog
+- id: error_dialog
+  block: DialogMessage
+  startActivity: true
+  title: Récupération impossible
+  message: '=finalMessage'
+  dismiss: Fermer
+  onComplete: quit
+- id: quit
+  block: FlowStop

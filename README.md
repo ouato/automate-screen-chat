@@ -22,6 +22,14 @@ Capture l’écran, pose une question et affiche **toujours la réponse dans un 
 
 Boucle capture → action JSON validée → `Interact`/`Delay` → nouvelle observation jusqu’à `done`, `failed`, une annulation ou la limite de 12 actions. Notifications à chaque transition, dialogue pour les précisions et confirmations pour les saisies, appuis longs et cibles sensibles. Après chaque action, un délai de 2 s précède la capture ; une cible invalide ou un écran changé est journalisé puis recapturé sans arrêter immédiatement l’agent.
 
+### Récupération guidée des flows
+
+- [Flow de récupération importable](flows/screen-flow-updater.flo)
+- [Source YAML](flows/screen-flow-updater.yaml)
+- [Guide et limites](docs/screen-flow-updater.md)
+
+Après une installation initiale manuelle, ce flow parallèle télécharge la dernière version de **Screen Agent** ou **Screen Chat** et ouvre directement son import dans Automate. Tu choisis le flow, vérifies le commit et la taille, puis confirmes : plus de téléchargement ni de sélection de fichier manuels. L’import ajoute un **nouveau flow** et sa configuration devra être refaite ; l’ancien n’est pas supprimé automatiquement.
+
 ## Configuration des modèles
 
 Au démarrage, chaque flow propose **Local**, **Mistral**, **Personnalisé**, **Configurer une source** et **Réinitialiser**.
