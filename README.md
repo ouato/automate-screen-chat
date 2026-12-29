@@ -20,7 +20,7 @@ Capture l’écran, pose une question et affiche **toujours la réponse dans un 
 - [Source YAML](flows/gemma-screen-agent.yaml)
 - [Guide et limites de sécurité](docs/gemma-screen-agent.md)
 
-Boucle capture → action JSON validée → `Interact`/`Delay` → nouvelle observation jusqu’à `done`, `failed`, une annulation ou la limite de 12 étapes. Notifications à chaque transition, dialogue pour les précisions et confirmations pour les saisies, appuis longs et cibles sensibles.
+Boucle capture → action JSON validée → `Interact`/`Delay` → nouvelle observation jusqu’à `done`, `failed`, une annulation ou la limite de 12 actions. Notifications à chaque transition, dialogue pour les précisions et confirmations pour les saisies, appuis longs et cibles sensibles. Après chaque action, un délai de 2 s précède la capture ; une cible invalide ou un écran changé est journalisé puis recapturé sans arrêter immédiatement l’agent.
 
 ## Configuration des modèles
 

@@ -18,7 +18,7 @@ Capture + texte UI + éléments numérotés
  Reprendre, demander une précision, réussir ou échouer
 ```
 
-Le flow s’arrête lorsque le modèle déclare `done` ou `failed`, lorsque l’utilisateur annule, lorsqu’une erreur bloquante survient ou lorsque la limite de **12 étapes** est atteinte. Un échec d’`Interact` est enregistré comme observation et le modèle peut proposer une autre action jusqu’à cette limite.
+Le flow s’arrête lorsque le modèle déclare `done` ou `failed`, lorsque l’utilisateur annule, lorsqu’une erreur bloquante survient ou lorsque la limite de **12 actions** est atteinte. Un échec d’`Interact`, un indice hors liste ou une cible devenue illisible est enregistré comme observation, puis le modèle peut proposer une autre action jusqu’à cette limite. Après chaque action ou reprise, un délai de **2 secondes** laisse l’interface se redessiner avant la nouvelle capture.
 
 ## Actions autorisées
 
@@ -35,6 +35,8 @@ Le flow s’arrête lorsque le modèle déclare `done` ou `failed`, lorsque l’
 | `done` | Notification et dialogue de succès | Non |
 | `failed` | Notification et dialogue d’échec | Non |
 | `need_input` | Notification puis `Dialog input` | Réponse utilisateur requise |
+
+Pour ouvrir une application, le modèle doit cliquer sur son icône visible, au besoin après avoir ouvert son dossier. L’action `home` est réservée aux cas où le retour à l’écran d’accueil est indispensable.
 
 Le modèle ne peut pas exécuter de shell, fournir des coordonnées libres, lancer une intention arbitraire ou cibler un champ marqué `android:password="true"`. Les cibles sont limitées aux **16 premiers éléments** clickable, scrollable ou editable de chaque capture. Leurs indices sont générés par Automate à partir de 1 puis revérifiés avant l’interaction.
 
@@ -121,7 +123,7 @@ llama-server \
 
 ## Limites et confidentialité
 
-- `init_max_steps` limite la boucle à 12 étapes.
+- `init_max_steps` limite la boucle à **12 actions**, reprises sur cible invalide comprises ; un délai de 2 s suit chaque action.
 - Le texte UI est limité à 1 500 caractères, les éléments à 8 000 caractères et l’historique à 4 000 caractères.
 - La capture est enregistrée dans `/storage/emulated/0/DCIM/AutomateGemma/screen.png`, puis écrasée à l’étape suivante. Elle reste présente entre deux exécutions.
 - Le texte UI exclut les vues marquées comme mot de passe, mais la capture peut contenir des informations sensibles.
@@ -136,7 +138,7 @@ llama-server \
 - **HTTP 429** : quota ou limite de débit API atteint.
 - **Timeout** : 120 s pour Mistral/Personnalisé et 240 s pour Local ; vérifie le réseau et les logs du provider.
 - **Échec de décodage JSON** : vérifie la réponse brute et la compatibilité du provider avec le schéma demandé.
-- **Indice cible invalide** : le modèle a choisi un élément absent ; relance avec une action plus simple ou un modèle plus capable.
+- **Cible ignorée / élément illisible** : l’écran a changé ou l’indice est absent ; l’agent attend 2 s, enregistre l’observation et recapture. Si cela se répète, relance avec une action plus simple ou un modèle plus capable.
 - **`Interact` renvoie NO** : l’élément a disparu ou n’est pas actionable ; le modèle reçoit l’échec et peut proposer une autre action.
 - **Erreur `file://screen.png` en Local** : vérifie `termux-setup-storage` et `--media-path`.
 - **Configuration effacée** : comportement attendu après modification ou réimportation du flow.
@@ -144,4 +146,4 @@ llama-server \
 
 ## Validation effectuée
 
-Le YAML a été validé puis compilé avec `automate-flo-yaml` : **138 blocs, zéro erreur et zéro avertissement**. Une décompilation suivie d’une recompilation produit un fichier binaire identique. Ce contrôle est statique ; les interactions réelles et les providers restent à tester prudemment sur ton Pixel, en commençant par une cible sans conséquence.
+Le YAML a été validé puis compilé avec `automate-flo-yaml` : **140 blocs, zéro erreur et zéro avertissement**. Une décompilation suivie d’une recompilation produit un fichier binaire identique. Ce contrôle est statique ; les interactions réelles et les providers restent à tester prudemment sur ton Pixel, en commençant par une cible sans conséquence.
