@@ -34,6 +34,8 @@ Au démarrage, chaque flow propose **Local**, **Mistral**, **Personnalisé**, **
 
 Dans **Configurer une source**, l’URL et le modèle sont modifiables. La clé API est saisie en mode mot de passe ; laisser le champ vide conserve la clé existante. **Réinitialiser** efface toute la configuration du flow, clés comprises.
 
+Après l’enregistrement, la source configurée est **activée automatiquement** : le flow démarre si elle est complète, sinon son éditeur rouvre directement. **Annuler** pendant une saisie revient au menu principal.
+
 La configuration utilise une variable atomique Automate : elle survit aux arrêts et relances, mais **elle est effacée si le flow est modifié ou réimporté**. Chaque flow possède sa propre configuration.
 
 > **Sécurité :** la clé n’est pas écrite en dur dans le `.flo` publié, mais elle est conservée dans les données persistantes du flow Automate. Ce stockage de variables atomiques présente un risque de sécurité et ne doit pas être considéré comme un coffre-fort. Utilise une clé dédiée et restreinte, verrouille ton téléphone et réinitialise le flow lorsque la clé n’est plus nécessaire.
@@ -41,9 +43,8 @@ La configuration utilise une variable atomique Automate : elle survit aux arrêt
 ## Démarrage rapide avec Mistral
 
 1. Importe le `.flo` souhaité dans Automate et accorde les privilèges demandés, notamment l’affichage superposé, l’accessibilité, les notifications, la capture et le stockage.
-2. Démarre le flow, choisis **Configurer une source → Mistral**, vérifie l’URL et le modèle, puis saisis ta clé API Mistral.
-3. Choisis **Mistral** dans le sélecteur de source.
-4. Ouvre un écran non sensible et clique sur le bouton flottant.
+2. Démarre le flow, choisis **Configurer une source → Mistral**, vérifie l’URL et le modèle, puis saisis ta clé API Mistral. La source est activée automatiquement après l’enregistrement.
+3. Ouvre un écran non sensible et clique sur le bouton flottant.
 
 **En mode Mistral ou Personnalisé, la capture, le texte UI et les demandes sont envoyés au service distant.** Pour l’agent, cela inclut aussi l’objectif et l’historique des actions à chaque étape. L’API Mistral est facturée selon ton compte.
 

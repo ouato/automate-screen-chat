@@ -70,7 +70,7 @@ Voir la documentation Mistral sur les [sorties structurées personnalisées](htt
 | **Mistral** | `https://api.mistral.ai/v1/chat/completions`, `ministral-3b-latest`, timeout 120 s | PNG en Base64 |
 | **Personnalisé** | URL et modèle à saisir, timeout 120 s | PNG en Base64 |
 
-Au démarrage, choisis la source ou **Configurer une source** pour modifier URL, modèle et clé API. La clé est saisie en mode mot de passe ; un champ vide conserve la clé existante. **Réinitialiser** efface toute la configuration du flow.
+Au démarrage, choisis la source ou **Configurer une source** pour modifier URL, modèle et clé API. Après l’enregistrement, la source configurée est activée automatiquement ; si elle est incomplète, son éditeur rouvre directement au lieu de revenir au menu. **Annuler** pendant une saisie revient au menu principal. La clé est saisie en mode mot de passe ; un champ vide conserve la clé existante. **Réinitialiser** efface toute la configuration du flow.
 
 La configuration est conservée dans une variable atomique Automate, propre à ce flow. Elle survit aux relances mais est effacée si le flow est modifié ou réimporté. Ce stockage persistant n’est pas un coffre-fort chiffré : utilise une clé dédiée, verrouille l’appareil et réinitialise le flow lorsque la clé n’est plus nécessaire. Le `.flo` publié ne contient aucune clé personnelle.
 
@@ -112,7 +112,7 @@ llama-server \
 ## Test avec l’API Mistral
 
 1. Choisis **Configurer une source → Mistral**, vérifie l’URL et le modèle, puis saisis ta clé API.
-2. Sélectionne **Mistral** et lance l’agent sur une action simple sans conséquence.
+2. Après l’enregistrement, **Mistral** est activé automatiquement ; lance l’agent sur une action simple sans conséquence.
 3. Surveille chaque notification et confirme uniquement les actions compris et sûres.
 
 À chaque étape, la capture PNG est convertie en data URI Base64. Le Body JSON et les grandes variables temporaires sont vidés après la requête. Mistral accepte les PNG jusqu’à **20 Mo par image**.
@@ -144,4 +144,4 @@ llama-server \
 
 ## Validation effectuée
 
-Le YAML a été validé puis compilé avec `automate-flo-yaml` : **136 blocs, zéro erreur et zéro avertissement**. Une décompilation suivie d’une recompilation produit un fichier binaire identique. Ce contrôle est statique ; les interactions réelles et les providers restent à tester prudemment sur ton Pixel, en commençant par une cible sans conséquence.
+Le YAML a été validé puis compilé avec `automate-flo-yaml` : **138 blocs, zéro erreur et zéro avertissement**. Une décompilation suivie d’une recompilation produit un fichier binaire identique. Ce contrôle est statique ; les interactions réelles et les providers restent à tester prudemment sur ton Pixel, en commençant par une cible sans conséquence.

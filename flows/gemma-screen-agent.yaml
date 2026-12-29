@@ -54,6 +54,11 @@ blocks:
   varDictionary: config
   value: '=selected[0]'
   type: Int
+  onComplete: sync_config_source
+- id: sync_config_source
+  block: VariableAssign
+  variable: configSourceIndex
+  value: '=config["active"]'
   onComplete: load_active_source
 - id: load_active_source
   block: VariableAssign
@@ -76,7 +81,7 @@ blocks:
   title: Configuration incomplète
   message: "Renseigne l’URL et le modèle (sauf pour Local), ainsi que la clé API pour Mistral. La clé est facultative pour Local et Personnalisé."
   dismiss: Configurer
-  onComplete: source_dialog
+  onComplete: edit_url
 - id: save_and_activate
   block: AtomicStore
   varAtomic: config
@@ -159,7 +164,14 @@ blocks:
 - id: save_and_return
   block: AtomicStore
   varAtomic: config
-  onComplete: source_dialog
+  onComplete: activate_configured_source
+- id: activate_configured_source
+  block: DictionaryPut
+  key: active
+  varDictionary: config
+  value: '=configSourceIndex'
+  type: Int
+  onComplete: sync_config_source
 - id: confirm_reset
   block: DialogConfirm
   startActivity: true

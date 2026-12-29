@@ -32,8 +32,9 @@ Au démarrage :
 
 - choisis directement **Local**, **Mistral** ou **Personnalisé** ;
 - choisis **Configurer une source** pour modifier l’URL, le modèle et la clé API ;
+- après l’enregistrement, la source configurée est activée automatiquement ; si elle est incomplète, son éditeur rouvre directement au lieu de revenir au menu ;
 - laisse la clé vide lors d’une édition pour conserver la clé existante ;
-- choisis **Réinitialiser** pour effacer les URL, modèles et clés enregistrés.
+- choisis **Annuler** pendant une saisie pour revenir au menu principal, ou **Réinitialiser** pour effacer les URL, modèles et clés enregistrés.
 
 La saisie de la clé utilise le clavier en mode mot de passe et n’est jamais réaffichée. La configuration est stockée dans une **variable atomique Automate**, séparément pour chaque flow :
 
@@ -74,7 +75,7 @@ Le flow est généré au format 115, correspondant à Automate 1.54. Une adaptat
 1. Importe le flow et démarre-le.
 2. Choisis **Configurer une source → Mistral**.
 3. Conserve `https://api.mistral.ai/v1/chat/completions` et `ministral-3b-latest`, ou saisis un autre modèle compatible vision.
-4. Saisis ta clé API puis choisis **Mistral** dans le sélecteur principal.
+4. Saisis ta clé API : **Mistral** est activé automatiquement et le flow démarre.
 5. Lance une capture sur un écran non sensible.
 
 La capture PNG est lue en `ISO-8859-1`, convertie en hexadécimal puis en Base64 sans retours à la ligne. Les variables contenant le binaire, le Body JSON et la data URI sont vidées après usage. Mistral accepte les PNG jusqu’à **20 Mo par image** ; voir ses [limits connues](https://docs.mistral.ai/resources/known-limitations#vision).
@@ -100,4 +101,4 @@ La capture PNG est lue en `ISO-8859-1`, convertie en hexadécimal puis en Base64
 
 ## Validation effectuée
 
-Le YAML a été validé puis compilé avec `automate-flo-yaml` : **75 blocs, zéro erreur et zéro avertissement**. Une décompilation suivie d’une recompilation produit un fichier binaire identique. Ce contrôle est statique ; le fonctionnement reste à tester sur ton Pixel avec ta version d’Automate et tes providers.
+Le YAML a été validé puis compilé avec `automate-flo-yaml` : **77 blocs, zéro erreur et zéro avertissement**. Une décompilation suivie d’une recompilation produit un fichier binaire identique. Ce contrôle est statique ; le fonctionnement reste à tester sur ton Pixel avec ta version d’Automate et tes providers.
