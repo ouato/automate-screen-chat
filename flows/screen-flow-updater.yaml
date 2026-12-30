@@ -158,12 +158,10 @@ blocks:
   value: '=fileUri(downloadedPath, "a")'
   onComplete: open_import
 - id: open_import
-  block: ActivityStart
-  packageName: com.llamalab.automate
-  action: android.intent.action.VIEW
+  block: ContentView
   uri: '=importUri'
   mimeType: application/vnd.com.llamalab.automate.flow
-  flags: 0x1
+  packageName: com.llamalab.automate
   onComplete: import_toast
 - id: import_toast
   block: ToastShow
